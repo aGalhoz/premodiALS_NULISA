@@ -104,7 +104,7 @@ make_fluid_heatmap <- function(data, fluid) {
   q <- quantile(mat, probs = c(0.01, 0.5, 0.99), na.rm = TRUE)
   col_fun <- colorRamp2(
     q,
-    c("#440154", "#21918C", "#FDE725")   # viridis: dark purple -> teal -> yellow
+    c("#440154", "#21918C", "#FDE725")  
   )
   
   Heatmap(

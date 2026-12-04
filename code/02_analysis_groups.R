@@ -1034,10 +1034,19 @@ plot_single_protein_raincloud <- function(df, stats_list, td, fluid, protein,
       legend.position = "none"
     )
   
+  
   if (!is.null(label_ids)) {
     df_lab <- df_prot %>% filter(ParticipantCode %in% label_ids)
+   
     if (nrow(df_lab) > 0) {
-      p <- p + ggrepel::geom_text_repel(
+      p <- p + 
+        geom_point(data = df_lab,
+        aes(x = xdot, y = y, color = "black"),
+        alpha = 0.8, size = 3) +
+        geom_circle(data = df_lab,
+                    aes(x0 = xdot, y0 = y,r = 0.15),
+                        color ="black", fill = NA, linewidth = 1) +
+        ggrepel::geom_text_repel(
         data = df_lab, aes(x = xdot, y = y, label = ParticipantCode),
         size = 3.5, fontface = "bold", color = "black",
         max.overlaps = Inf, seed = 42, show.legend = FALSE
@@ -1633,13 +1642,6 @@ plot_boxplots_with_labels(
 )
 
 # comparisons of PGMC converted vs other (ALS, CTR, PGMC not converted)
-message("Unique `type` values in samples_ID_type: ",
-        paste(sort(unique(as.character(samples_ID_type$type))), collapse = ", "))
-message("Converted IDs matched in samples_ID_type$ParticipantCode: ",
-        paste(intersect(converted_pgmc_ids, trimws(as.character(samples_ID_type$ParticipantCode))),
-              collapse = ", "),
-        " (expected all 4: ", paste(converted_pgmc_ids, collapse = ", "), ")")
-
 samples_ID_type_converted <- samples_ID_type %>%
   mutate(
     ParticipantCode_clean = trimws(as.character(ParticipantCode)),
@@ -1845,6 +1847,42 @@ for (protein_name in all_proteins) {
     plot_single_protein_raincloud(
       df_plot, stats_plot,
       td = td_joined, fluid, protein_name, adjusted = TRUE
+    ) + ggtitle(fluid)
+  })
+  
+  grid.arrange(
+    grobs = plot_list, nrow = 2, ncol = 3,
+    top = textGrob(protein_name, gp = gpar(fontface = "bold", fontsize = 20))
+  )
+}
+dev.off()
+
+# 3.4.1: adjusted values - raincloud plots, only on specific proteins
+cairo_pdf("plots/combined_raincloud_all_fluids_groups_adjusted_pheno_labelled.pdf",
+          width = 14, height = 12, family = "DejaVu Sans")
+
+for (protein_name in c("NEFH","MAPT","pTau-217","FABP3")) {
+  
+  plot_list <- lapply(seq_len(nrow(plot_config)), function(i) {
+    row_type <- plot_config$row[i]
+    fluid    <- plot_config$fluid[i]
+    
+    if (row_type == "all_samples") {
+      df_plot    <- results_ALL[[fluid]]$data_adjusted
+      stats_plot <- results_ALL[[fluid]]$stats_adj
+    } else {
+      df_plot    <- results_PGMC[[fluid]]$data_adjusted  %>%
+        mutate(subtype = ifelse(ParticipantCode %in% c("TR115","TR116","TR117"),
+                                "ANXA11",
+                                ifelse(ParticipantCode %in% c("TR130","TR129"),
+                                       "HSPB1",subtype)))
+      stats_plot <- results_PGMC[[fluid]]$stats_adj
+    }
+    
+    plot_single_protein_raincloud(
+      df_plot, stats_plot,
+      td = td_joined, fluid, protein_name, adjusted = TRUE,
+      label_ids = converted_pgmc_ids
     ) + ggtitle(fluid)
   })
   

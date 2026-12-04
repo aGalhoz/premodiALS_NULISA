@@ -31,6 +31,7 @@ library(scales)
 library(ComplexHeatmap)
 library(circlize)
 library(ggVennDiagram)
+library(ggforce)
 
 ### Directories
 setwd(dirname(rstudioapi::getActiveDocumentContext()$path))
@@ -371,4 +372,19 @@ all_participants_IDs_final <- merge(all_participants_IDs_final,
 writexl::write_xlsx(all_participants_IDs_final,"results/all_participants_IDs_final.xlsx")
 
 #disease_duration =read_excel("data input/all_participants_ID_visits_heatmap.xlsx")
+
+# new mappng of the IDs
+id_map_path <- "data input/Identifier for publication.xlsx"   
+
+id_map <- readxl::read_excel(id_map_path) %>%
+  transmute(ParticipantCode = trimws(as.character(ParticipantCode)),
+            pub_id          = trimws(as.character(`NULISA ID`))) %>%
+  filter(!is.na(ParticipantCode), !is.na(pub_id)) %>%
+  distinct()
+
+stopifnot("Duplicated ParticipantCode in ID list" = !anyDuplicated(id_map$ParticipantCode),
+          "Duplicated NULISA ID in ID list"       = !anyDuplicated(id_map$pub_id))
+
+id_lookup <- setNames(id_map$pub_id, id_map$ParticipantCode)
+.id_warned <- new.env()
 
